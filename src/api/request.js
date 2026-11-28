@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const request = axios.create({
-  baseURL: 'http://localhost:8080/api',
+  baseURL: import.meta.env.VITE_MEMORY_API_BASE_URL || 'http://localhost:8080/api',
   timeout: 5000
 })
 
