@@ -1,26 +1,46 @@
 @import './base.css';
 
-
-#app {
-  width: 100%;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-  font-weight: normal;
+:root {
+  --el-color-primary: var(--color-text);
+  --el-color-primary-light-3: var(--color-control-hover);
+  --el-color-primary-light-5: var(--color-text-secondary);
+  --el-color-primary-light-7: var(--color-control-soft);
+  --el-color-primary-light-8: var(--color-divider);
+  --el-color-primary-light-9: var(--color-interactive);
+  --el-color-primary-dark-2: var(--color-text);
+  --el-color-white: var(--color-surface);
+  --el-bg-color: var(--color-surface);
+  --el-bg-color-page: var(--color-sidebar);
+  --el-bg-color-overlay: var(--color-surface);
+  --el-text-color-primary: var(--color-text);
+  --el-text-color-regular: var(--color-text);
+  --el-text-color-secondary: var(--color-text-secondary);
+  --el-text-color-placeholder: var(--color-text-secondary);
+  --el-text-color-disabled: var(--color-control-soft);
+  --el-border-color: var(--color-divider);
+  --el-border-color-light: var(--color-divider);
+  --el-border-color-lighter: var(--color-divider);
+  --el-border-color-extra-light: var(--color-divider);
+  --el-border-color-hover: var(--color-text-secondary);
+  --el-fill-color: var(--color-sidebar);
+  --el-fill-color-dark: var(--color-interactive);
+  --el-fill-color-light: var(--color-interactive);
+  --el-fill-color-lighter: var(--color-sidebar);
+  --el-fill-color-extra-light: var(--color-sidebar);
+  --el-fill-color-blank: var(--color-surface);
+  --el-border-radius-base: var(--radius-sm);
+  --el-border-radius-small: var(--radius-sm);
+  --el-box-shadow-light: 0 4px 14px rgb(0 0 0 / 8%);
+  --el-box-shadow: var(--el-box-shadow-light);
+  --el-box-shadow-lighter: var(--el-box-shadow-light);
+  --el-mask-color: var(--color-overlay);
 }
 
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
+.el-dialog {
+  --el-dialog-border-radius: var(--radius-lg);
+  max-width: calc(100vw - 2 * var(--space-3));
 }
 
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
-  }
+.el-message-box {
+  max-width: calc(100vw - 2 * var(--space-3));
 }
-
-
