@@ -1,160 +1,180 @@
-//侧边栏里的 RouterLink 负责跳转，RouterView 则负责显示当前页面。收起按钮会缩窄侧边栏，让右侧内容获得更多空间。
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import MemoryEditorDrawer from './components/MemoryEditorDrawer.vue'
+import { provideMemoryWorkspace } from './memoryWorkspace'
 
 const route = useRoute()
-const sidebarOpen = ref(true)
+const narrowScreen = window.matchMedia('(max-width: 700px)')
+const sidebarOpen = ref(!narrowScreen.matches)
+const pageContent = ref(null)
+const editor = ref(null)
+
+function openEditor(record) {
+  if (narrowScreen.matches) sidebarOpen.value = false
+  editor.value?.open(record)
+}
+
+const { notifyMemoryChange } = provideMemoryWorkspace(openEditor)
+
+watch(() => route.path, () => {
+  if (pageContent.value) pageContent.value.scrollTop = 0
+  if (narrowScreen.matches) sidebarOpen.value = false
+})
 
 const menuItems = [
-  { path: '/memories', label: '全部记录', icon: '▤' },
+  { path: '/home', label: '首页', icon: '⌂' },
+  { path: '/memories', label: '全部作品', icon: '▤' },
   { path: '/timeline', label: '时间线', icon: '◷' },
   { path: '/calendar', label: '月历', icon: '▦' },
-  { path: '/tags', label: '标签管理', icon: '◇' }
+  { path: '/tags', label: '标签档案室', icon: '◇' }
 ]
 </script>
 
 <template>
-  <div class="app-layout">
+  <div class="app-layout" :class="{ 'sidebar-open': sidebarOpen }" @keydown.esc="narrowScreen.matches && (sidebarOpen = false)">
   
-    <aside class="sidebar" :class="{ collapsed: !sidebarOpen }">
+    <aside id="memory-sidebar" class="sidebar" :class="{ collapsed: !sidebarOpen }">
       <div class="brand">
         <div class="brand-icon">M</div>
         <span v-if="sidebarOpen">Memory</span>
       </div>
 
-      <p v-if="sidebarOpen" class="menu-caption">我的空间</p>
+      <button
+        type="button"
+        class="sidebar-create"
+        aria-label="新增记录"
+        aria-haspopup="dialog"
+        :title="sidebarOpen ? undefined : '新增记录'"
+        @click="openEditor()"
+      >
+        <span aria-hidden="true">＋</span>
+        <span v-if="sidebarOpen">新增记录</span>
+      </button>
 
-      <nav class="menu">
+      <nav class="menu" aria-label="主导航">
         <RouterLink
           v-for="item in menuItems"
           :key="item.path"
           :to="item.path"
           class="menu-item"
-          :class="{ active: route.path === item.path }"
-          :title="item.label"
+          :class="{ active: route.path === item.path || route.path.startsWith(item.path + '/') }"
+          :aria-label="item.label"
+          :title="sidebarOpen ? undefined : item.label"
         >
-          <span class="menu-icon">{{ item.icon }}</span>
+          <span class="menu-icon" aria-hidden="true">{{ item.icon }}</span>
           <span v-if="sidebarOpen">{{ item.label }}</span>
         </RouterLink>
       </nav>
 
       <div class="sidebar-bottom">
-        <button class="collapse-button" @click="sidebarOpen = !sidebarOpen">
-          <span>{{ sidebarOpen ? '←' : '→' }}</span>
+        <button
+          class="collapse-button"
+          type="button"
+          aria-controls="memory-sidebar"
+          :aria-expanded="sidebarOpen"
+          :aria-label="sidebarOpen ? '收起侧边栏' : '展开侧边栏'"
+          @click="sidebarOpen = !sidebarOpen"
+        >
+          <span aria-hidden="true">{{ sidebarOpen ? '←' : '→' }}</span>
           <span v-if="sidebarOpen">收起侧边栏</span>
         </button>
       </div>
     </aside>
 
-    <main class="main-area">
+    <div v-if="sidebarOpen" class="sidebar-backdrop" aria-hidden="true" @click="sidebarOpen = false" />
+
+    <div class="main-area">
       <header class="topbar">
         <span class="breadcrumb">Memory / {{ route.meta.title || '我的空间' }}</span>
       </header>
 
-      <div class="page-content">
+      <main ref="pageContent" class="page-content" aria-label="页面内容" tabindex="0">
         <RouterView />
-      </div>
-    </main>
+      </main>
+    </div>
+    <MemoryEditorDrawer ref="editor" @saved="notifyMemoryChange" />
   </div>
 </template>
 
-<style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: #f8f8f4;
-  color: #354536;
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-}
-
+<style scoped>
 .app-layout {
-  display: flex;
-  min-height: 100vh;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--sidebar-rail-width) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-layout.sidebar-open {
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
 }
 
 .sidebar {
   display: flex;
-  flex-shrink: 0;
+  grid-area: 1 / 1;
+  min-height: 0;
   flex-direction: column;
-  width: 230px;
-  min-height: 100vh;
-  padding: 26px 16px 18px;
-  background: #edf0e7;
-  border-right: 1px solid #e2e6dc;
-  transition: width 0.2s ease;
-}
-
-.sidebar.collapsed {
-  width: 76px;
-  padding-right: 12px;
-  padding-left: 12px;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-3);
+  background: var(--color-sidebar);
+  border-inline-end: 1px solid var(--color-divider);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 8px;
-  color: #354b37;
-  font-size: 21px;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  color: var(--color-text);
+  font-size: 18px;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .brand-icon {
   display: grid;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  flex: 0 0 32px;
+  height: 32px;
   place-items: center;
-  border-radius: 11px;
-  background: #526b50;
-  color: white;
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-surface);
   font-family: Georgia, serif;
-}
-
-.menu-caption {
-  margin: 42px 8px 12px;
-  color: #879080;
-  font-size: 12px;
 }
 
 .menu {
   display: flex;
+  min-height: 0;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--space-1);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
-.menu-item {
+.menu-item,
+.collapse-button {
   display: flex;
+  min-height: 40px;
+  flex-shrink: 0;
   align-items: center;
-  gap: 13px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 9px;
-  color: #657160;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
   font-size: 14px;
-  text-decoration: none;
   white-space: nowrap;
 }
 
-.collapsed .menu-item {
-  justify-content: center;
-  padding: 0;
+.menu-item:hover,
+.menu-item.active,
+.collapse-button:hover {
+  background: var(--color-interactive);
+  color: var(--color-text);
 }
 
-.menu-item:hover {
-  background: #e2e8dc;
-}
-
-.menu-item.active {
-  background: #dce5d5;
-  color: #344b36;
-  font-weight: 600;
-}
+.menu-item.active { font-weight: 600; }
 
 .menu-icon {
   display: grid;
@@ -164,71 +184,94 @@ body {
   font-size: 19px;
 }
 
-.sidebar-bottom {
-  margin-top: auto;
+.sidebar-bottom { margin-top: auto; }
+
+.sidebar-create {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-text);
+  color: var(--color-surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
 }
+
+.sidebar-create:hover { background: var(--color-control-hover); }
 
 .collapse-button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   width: 100%;
-  padding: 12px 8px;
   border: 0;
   background: transparent;
-  color: #788373;
   cursor: pointer;
-  white-space: nowrap;
 }
 
+.collapsed :is(.brand, .menu-item, .collapse-button, .sidebar-create) {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.sidebar-backdrop { display: none; }
+
 .main-area {
-  flex: 1;
+  display: grid;
+  grid-area: 1 / 2;
   min-width: 0;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .topbar {
   display: flex;
+  min-height: var(--topbar-height);
   align-items: center;
-  height: 66px;
-  padding: 0 34px;
-  border-bottom: 1px solid #e9e9e1;
-  background: #fbfbf8;
+  padding: var(--space-2) var(--page-gutter);
+  border-bottom: 1px solid var(--color-divider);
+  background: var(--color-surface);
 }
 
 .breadcrumb {
-  color: #858a7f;
+  color: var(--color-text-secondary);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .page-content {
-  padding: 34px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: var(--page-gutter);
 }
 
 @media (max-width: 700px) {
-  .sidebar {
-    width: 76px;
-    padding-right: 12px;
-    padding-left: 12px;
+  .app-layout.sidebar-open {
+    grid-template-columns: var(--sidebar-rail-width) minmax(0, 1fr);
   }
 
-  .sidebar .brand > span,
-  .sidebar .menu-caption,
-  .sidebar .menu-item > span:not(.menu-icon),
-  .sidebar .collapse-button > span:not(:first-child) {
-    display: none;
+  .sidebar { padding-inline: var(--space-2); }
+
+  .sidebar-open .sidebar {
+    position: absolute;
+    z-index: 3;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: min(var(--sidebar-width), 78vw);
   }
 
-  .sidebar .menu-item {
-    justify-content: center;
-    padding: 0;
-  }
-
-  .page-content {
-    padding: 18px;
-  }
-
-  .topbar {
-    padding: 0 18px;
+  .sidebar-open .sidebar-backdrop {
+    position: absolute;
+    z-index: 2;
+    display: block;
+    inset: 0;
+    background: var(--color-overlay);
   }
 }
 </style>

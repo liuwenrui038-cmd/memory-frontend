@@ -1,60 +1,36 @@
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../api/request'
+import { memoryTypes } from '../memoryTypes'
+import { useMemoryWorkspace } from '../memoryWorkspace'
 
+const { revision } = useMemoryWorkspace()
 const route = useRoute()
 const router = useRouter()
 
 const memory = ref(null)
 const loading = ref(true)
 
-const getTypeName = (type) => {
-  const typeNames = {
-    BOOK: '书籍',
-    MOVIE: '电影',
-    MUSIC: '音乐',
-    ARTICLE: '文章',
-    DEBATE: '辩论',
-    GAME: '游戏',
-    PODCAST: '播客',
-    VIDEO: '视频'
-  }
-
-  return typeNames[type] || '其他'
-}
-
-const getCoverSymbol = (type) => {
-  const symbols = {
-    BOOK: '❧',
-    MOVIE: '✳',
-    MUSIC: '♫',
-    ARTICLE: '¶',
-    DEBATE: '❝',
-    GAME: '✧',
-    PODCAST: '◖',
-    VIDEO: '▷'
-  }
-
-  return symbols[type] || '✳'
-}
-
-const loadMemory = async () => {
+watch([() => route.params.id, revision], async ([id], _, onCleanup) => {
+  if (!id) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  loading.value = true
   try {
-    const response = await request.get(`/memories/${route.params.id}`)
-    memory.value = response.data
-  } catch (error) {
-    ElMessage.error('作品信息加载失败')
+    const { data } = await request.get(`/memories/${id}`, { signal: controller.signal })
+    if (!controller.signal.aborted) memory.value = data
+  } catch {
+    if (!controller.signal.aborted) {
+      memory.value = null
+      ElMessage.error('作品信息加载失败')
+    }
   } finally {
-    loading.value = false
+    if (!controller.signal.aborted) loading.value = false
   }
-}
-
-onMounted(() => {
-  loadMemory()
-})
+}, { immediate: true })
 </script>
 
 <template>
@@ -67,9 +43,17 @@ onMounted(() => {
 
     <div v-else-if="memory" class="detail-content">
       <div class="detail-cover" :class="`cover-${memory.type}`">
-        <span class="cover-type">{{ getTypeName(memory.type) }}</span>
+        <span class="cover-type">{{ memoryTypes[memory.type]?.label || '其他' }}</span>
         <div class="cover-art">
-          <span class="cover-symbol">{{ getCoverSymbol(memory.type) }}</span>
+          <span class="cover-symbol">{{ memoryTypes[memory.type]?.symbol || '✳' }}</span>
+          <img
+            v-if="memory.coverUrl"
+            :key="memory.coverUrl"
+            class="cover-image"
+            :src="memory.coverUrl"
+            alt=""
+            @error="$event.target.hidden = true"
+          />
         </div>
         <h1>{{ memory.title }}</h1>
         <span class="cover-caption">A MEMORY TO KEEP</span>
@@ -78,7 +62,7 @@ onMounted(() => {
       <section class="detail-info">
         <p class="eyebrow">FROM YOUR COLLECTION</p>
         <h1 class="detail-title">{{ memory.title }}</h1>
-        <p class="detail-type">{{ getTypeName(memory.type) }}</p>
+        <p class="detail-type">{{ memoryTypes[memory.type]?.label || '其他' }}</p>
 
         <div class="detail-divider"></div>
 
@@ -120,7 +104,7 @@ onMounted(() => {
 .detail-page {
   max-width: 1050px;
   margin: 0 auto;
-  color: #354536;
+  color: var(--color-text);
 }
 
 .back-button {
@@ -128,13 +112,13 @@ onMounted(() => {
   padding: 8px 0;
   border: 0;
   background: transparent;
-  color: #74836d;
+  color: var(--color-text-secondary);
   font-size: 13px;
   cursor: pointer;
 }
 
 .back-button:hover {
-  color: #354b37;
+  color: var(--color-text);
 }
 
 .detail-content {
@@ -151,43 +135,44 @@ onMounted(() => {
   aspect-ratio: 3 / 4;
   min-height: 300px;
   padding: 22px;
-  border: 1px solid #e4e7dc;
+  border: 1px solid var(--color-divider);
   border-radius: 5px 13px 13px 5px;
-  background: #e9eee3;
-  box-shadow: 5px 8px 20px #35453612;
+  background: var(--color-sidebar);
 }
 
-.cover-BOOK { background: #e5eadc; }
-.cover-MOVIE { background: #e9e2d9; }
-.cover-MUSIC { background: #e4e4ed; }
-.cover-ARTICLE { background: #f0eadb; }
-.cover-DEBATE { background: #e8e0e3; }
-.cover-GAME { background: #dfeae5; }
-.cover-PODCAST { background: #e8e5d7; }
-.cover-VIDEO { background: #e1e8ec; }
 
 .cover-type,
 .cover-caption {
-  color: #788873;
+  color: var(--color-text-secondary);
   font-size: 10px;
   letter-spacing: 1.5px;
 }
 
 .cover-art {
+  position: relative;
+  min-height: 0;
   display: grid;
   flex: 1;
   place-items: center;
 }
 
+.cover-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .cover-symbol {
-  color: #788c6e;
+  color: var(--color-text-secondary);
   font-family: Georgia, serif;
   font-size: 68px;
 }
 
 .detail-cover h1 {
   overflow-wrap: anywhere;
-  color: #354b37;
+  color: var(--color-text);
   font-family: Georgia, "Microsoft YaHei", serif;
   font-size: 25px;
   font-weight: 500;
@@ -199,14 +184,14 @@ onMounted(() => {
 }
 
 .eyebrow {
-  color: #87947e;
+  color: var(--color-text-secondary);
   font-size: 10px;
   letter-spacing: 2px;
 }
 
 .detail-title {
   margin: 12px 0 8px;
-  color: #354b37;
+  color: var(--color-text);
   font-family: Georgia, "Microsoft YaHei", serif;
   font-size: 30px;
   font-weight: 500;
@@ -215,14 +200,14 @@ onMounted(() => {
 }
 
 .detail-type {
-  color: #87917f;
+  color: var(--color-text-secondary);
   font-size: 13px;
 }
 
 .detail-divider {
   height: 1px;
   margin: 26px 0;
-  background: #e4e8de;
+  background: var(--color-divider);
 }
 
 .info-row {
@@ -230,12 +215,12 @@ onMounted(() => {
   justify-content: space-between;
   gap: 20px;
   margin: 18px 0;
-  color: #53604f;
+  color: var(--color-text);
   font-size: 13px;
 }
 
 .info-row span:first-child {
-  color: #899183;
+  color: var(--color-text-secondary);
 }
 
 .detail-section {
@@ -244,7 +229,7 @@ onMounted(() => {
 
 .detail-section h2 {
   margin-bottom: 14px;
-  color: #455b43;
+  color: var(--color-text);
   font-size: 15px;
   font-weight: 600;
 }
@@ -257,15 +242,15 @@ onMounted(() => {
 
 .detail-tags span {
   padding: 6px 11px;
-  border: 1px solid #dce6d5;
+  border: 1px solid var(--color-divider);
   border-radius: 20px;
-  background: #edf3e8;
-  color: #5b7454;
+  background: var(--color-sidebar);
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 
 .feeling-text {
-  color: #596454;
+  color: var(--color-text);
   font-size: 14px;
   line-height: 2;
   white-space: pre-wrap;
@@ -274,7 +259,7 @@ onMounted(() => {
 
 .muted,
 .empty-detail {
-  color: #92988b;
+  color: var(--color-text-secondary);
   font-size: 13px;
   line-height: 1.8;
 }
