@@ -74,5 +74,4 @@ const router = createRouter({
   history: createWebHistory(),
   routes
 })
-console.log('当前注册的路由：', router.getRoutes().map(route => route.path))
 export default router
