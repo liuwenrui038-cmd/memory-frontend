@@ -1,42 +1,59 @@
 # Memory 前端
 
-Memory 是个人作品档案，支持书籍、电影、电视剧、音乐、播客、视频、文章、脱口秀和辩论。前端以 Vue 3、Vite、Vue Router、Element Plus 和 Axios 实现。
+Memory 是一个个人作品档案。集中收藏书籍、电影、电视剧、音乐、播客、视频、文章、脱口秀和辩论，并通过发现日期和标签回看。
 
-## 页面与交互
+[后端仓库、架构与 API](https://github.com/liuwenrui038-cmd/memory-project)
 
-- **全部作品**支持封面与列表视图、标题搜索、九种类型导航、喜欢与标签筛选、日期范围、排序和分页。
-- **全局录入抽屉**用于新增和编辑，支持封面上传、网络地址、预览、替换和移除。保存后当前页面会重新获取相关数据。
-- **时间线和月历**按发现日期浏览记录。月历支持年月跳转、封面叠放及每日作品详情，按可用宽度切换滚动布局。
-- **标签档案室**提供主题封面预览、标签搜索和管理。主题使用稳定的 `/tags/:id` 链接，可按作品类型筛选并切换视图。
-- **作品详情**展示封面、类型、发现日期、喜欢状态、标签和个人感想。
+## 界面预览
 
-## 本地运行
+以下截图来自独立的 `test-data` 环境。作品、标签和感想均为演示数据，封面由脚本生成。
 
-使用项目要求的 Node.js 版本（`^22.18.0` 或 `>=24.12.0`）。在前端目录安装依赖并启动：
+![全部作品的封面视图、搜索与类型导航](docs/screenshots/collection.webp)
 
-```powershell
-npm.cmd ci
-npm.cmd run dev
-```
+| 新增记录 | 月历与每日详情 | 标签档案室 |
+| --- | --- | --- |
+| ![录入抽屉的封面和标签字段](docs/screenshots/editor.webp) | ![2026 年 11 月 12 日的月历与 10 条记录](docs/screenshots/calendar.webp) | ![标签主题的封面预览与作品计数](docs/screenshots/tags.webp) |
 
-页面默认使用 `http://localhost:5173`，请求指向 `http://localhost:8080/api`。先在后端以默认 Profile 启动个人环境。
+## 功能状态
 
-## 切换至测试环境
+| 状态 | 功能 |
+| --- | --- |
+| 已实现 | 全部作品的封面与列表视图，标题搜索、类型、喜欢和标签筛选，日期范围、排序和前端分页 |
+| 已实现 | 全局抽屉新增与编辑，封面上传、外链、预览与移除，作品详情和删除 |
+| 已实现 | 按发现日期查看时间线和月历，使用标签管理与主题合集组织作品 |
+| 部分实现 | Open Library 书籍候选检索目前仅有后端 API，录入抽屉尚未接入 |
+| 候选规划 | 在录入抽屉中评估书籍候选填充，按实际数据量评估列表查询与加载方式 |
 
-先启动后端的 `test-data` Profile，确认 `8081` 使用的是独立的 `memory_test` 库。在前端目录重新启动 Vite：
+## 本地演示
 
-```powershell
-$env:VITE_MEMORY_API_BASE_URL = 'http://localhost:8081/api'
-npm.cmd run dev
-```
+1. 按[后端快速开始](https://github.com/liuwenrui038-cmd/memory-project#快速开始)启动 `test-data` Profile，准备演示数据。默认演示 API 是 `http://localhost:8081/api`。
+2. 准备 Node.js `^22.18.0` 或 `>=24.12.0`。在前端仓库根目录执行：
 
-已有测试集包含 150 条作品、25 个标签和 135 张本地模拟封面。验收月历时，可查看 **2026 年 11 月 12 日**的 10 条记录和 **2026 年 10 月**的空月份。返回个人环境时，移除 `VITE_MEMORY_API_BASE_URL` 并重启 Vite。前端环境变量只需配置 API 地址，数据库密码由后端配置。
+   ```powershell
+   npm.cmd ci
+   Copy-Item .env.example .env.local
+   npm.cmd run dev -- --host localhost --port 5173 --strictPort
+   ```
 
-## 构建与检查
+3. 打开 `http://localhost:5173`。如果端口被占用，先确认占用进程，使用空闲的 `5173` 启动本项目。后端开发跨域来源允许 `http://localhost:5173`。
+
+macOS/Linux 使用 `npm` 和 `cp .env.example .env.local`。切回个人环境时，将本地 API 地址设为 `http://localhost:8080/api`，启动普通后端并重启 Vite。前端只配置 API 地址。
+
+## 展示路径
+
+1. 在「全部作品」切换封面和列表视图，按类型或标签筛选。
+2. 打开「新增记录」抽屉，选择封面和标签，录入一条演示作品。
+3. 在「月历」跳转至 2026 年 11 月，选择 12 日查看同日的 10 条种子记录。进入「时间线」查看按发现日期组织的记录。
+4. 在「标签档案室」打开主题合集，再进入作品详情。需要测试编辑、删除和标签管理时，使用本次新增的演示作品和标签。
+
+## 技术栈与检查
+
+Vue 3、Vue Router、Vite、Element Plus、Axios。页面位于 `src/views/`，共享录入和列表组件位于 `src/components/`，API 地址集中在 `src/api/request.js`。
 
 ```powershell
 npm.cmd run build
 npm.cmd exec -- eslint src
+npm.cmd exec -- oxlint .
 ```
 
-项目原有的 `npm run lint` 会自动修复文件。只检查时可使用上面的 ESLint 命令。
+项目的 `npm run lint` 会自动修复文件。上面的检查命令适合在演示验收前使用。浏览器冒烟检查覆盖全部作品、录入抽屉、月历、时间线、标签档案室和作品详情。上传与作品、标签写入通过真实 API 另行验证。
